@@ -109,11 +109,53 @@ void wifi_init_softap(void)
 #define GPIO_MOTOR_CONTROL_2       GPIO_NUM_38
 #define GPIO_COLOUR_SENSOR_LEDS_ON GPIO_NUM_47
 
-void circuitcruiser(void)
+void set_power_on(void) {
+    gpio_set_level(GPIO_ENABLE_5V, 1);
+    ESP_LOGI(TAG, "Power 5V ON");
+}
+
+void set_power_off(void) {
+    gpio_set_level(GPIO_ENABLE_5V, 0);
+    ESP_LOGI(TAG, "Power 5V OFF");
+}
+
+void set_leds_on(void) {
+    gpio_set_level(GPIO_COLOUR_SENSOR_LEDS_ON, 1);
+    ESP_LOGI(TAG, "Colour sensor LEDs ON");
+}
+
+void set_leds_off(void) {
+    gpio_set_level(GPIO_COLOUR_SENSOR_LEDS_ON, 0);
+    ESP_LOGI(TAG, "Colour sensor LEDs OFF");
+}
+
+void set_motor_forward(void) {
+    gpio_set_level(GPIO_MOTOR_CONTROL_1, 1);
+    gpio_set_level(GPIO_MOTOR_CONTROL_2, 0);
+    ESP_LOGI(TAG, "Motor set to forward");
+}
+
+void set_motor_reverse(void) {
+    gpio_set_level(GPIO_MOTOR_CONTROL_1, 0);
+    gpio_set_level(GPIO_MOTOR_CONTROL_2, 1);
+    ESP_LOGI(TAG, "Motor set to reverse");
+}
+
+void set_motor_stop(void) {
+    gpio_set_level(GPIO_MOTOR_CONTROL_1, 0);
+    gpio_set_level(GPIO_MOTOR_CONTROL_2, 0);
+    ESP_LOGI(TAG, "Motor stopped");
+}
+
+void circuitcruiser_init(void)
 {
     // Initialize GPIOs
     const gpio_config_t io_conf = {
-        .pin_bit_mask = (1ULL << GPIO_ENABLE_5V) | (1ULL << GPIO_COLOUR_SENSOR_LEDS_ON) | (1ULL << GPIO_MOTOR_CONTROL_1) | (1ULL << GPIO_MOTOR_CONTROL_2),
+        .pin_bit_mask = (1ULL << GPIO_ENABLE_5V)
+                | (1ULL << GPIO_COLOUR_SENSOR_LEDS_ON)
+                | (1ULL << GPIO_MOTOR_CONTROL_1)
+                | (1ULL << GPIO_MOTOR_CONTROL_2)
+                ,
         .mode = GPIO_MODE_OUTPUT,
     };
     if (gpio_config(&io_conf) == ESP_OK) {
@@ -144,34 +186,12 @@ void circuitcruiser(void)
         ESP_LOGE(TAG, "Failed to configure GPIO %d for motor control 2", GPIO_MOTOR_CONTROL_2);
     }
 
-    // Enable 5V
-    if (gpio_set_level(GPIO_ENABLE_5V, 1) == ESP_OK) {
-        ESP_LOGI(TAG, "Enabled 5V");
-    } else {
-        ESP_LOGE(TAG, "Failed to enable 5V");
-    }
+    set_power_on();
 
-    // Enable colour sensor LEDs
-    if (gpio_set_level(GPIO_COLOUR_SENSOR_LEDS_ON, 1) == ESP_OK) {
-        ESP_LOGI(TAG, "Enabled colour sensor LEDs");
-    } else {
-        ESP_LOGE(TAG, "Failed to enable colour sensor LEDs");
-    }
+    set_leds_on();
 
-    // Set motor controls to drive forward
-    if (gpio_set_level(GPIO_MOTOR_CONTROL_1, 1) == ESP_OK) {
-        ESP_LOGI(TAG, "Set motor control 1 high");
-    } else {
-        ESP_LOGE(TAG, "Failed to set motor control 1 high");
-    }
-    if (gpio_set_level(GPIO_MOTOR_CONTROL_2, 0) == ESP_OK) {
-        ESP_LOGI(TAG, "Set motor control 2 low");
-    } else {
-        ESP_LOGE(TAG, "Failed to set motor control 2 low");
-    }
+    set_motor_stop();
 
-    //Debug
-    gpio_dump_io_configuration(stdout, (1ULL << GPIO_ENABLE_5V) | (1ULL << GPIO_COLOUR_SENSOR_LEDS_ON));
 }
 
 void app_main(void)
@@ -186,5 +206,5 @@ void app_main(void)
 
     ESP_LOGI(TAG, "ESP_WIFI_MODE_AP");
     wifi_init_softap();
-    circuitcruiser();
+    circuitcruiser_init();
 }
