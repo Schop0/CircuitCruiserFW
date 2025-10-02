@@ -19,6 +19,7 @@
 #include "lwip/sys.h"
 
 #include "driver/gpio.h"
+#include "lwip/sockets.h"
 
 /* The examples use WiFi configuration that you can set via project configuration menu.
 
@@ -109,6 +110,8 @@ void wifi_init_softap(void)
 #define GPIO_MOTOR_CONTROL_2       GPIO_NUM_38
 #define GPIO_COLOUR_SENSOR_LEDS_ON GPIO_NUM_47
 
+#define PORT 3333
+
 void set_power_on(void) {
     gpio_set_level(GPIO_ENABLE_5V, 1);
     ESP_LOGI(TAG, "Power 5V ON");
@@ -145,6 +148,57 @@ void set_motor_stop(void) {
     gpio_set_level(GPIO_MOTOR_CONTROL_1, 0);
     gpio_set_level(GPIO_MOTOR_CONTROL_2, 0);
     ESP_LOGI(TAG, "Motor stopped");
+}
+
+void tcp_server_task(void *pvParameters)
+{
+    ESP_LOGI(TAG, "tcp_server_task started");
+    int listen_sock, sock;
+    struct sockaddr_in server_addr, client_addr;
+    socklen_t client_addr_len = sizeof(client_addr);
+    char rx_buffer[64];
+
+    listen_sock = socket(AF_INET, SOCK_STREAM, IPPROTO_IP);
+    server_addr.sin_family = AF_INET;
+    server_addr.sin_port = htons(PORT);
+    server_addr.sin_addr.s_addr = htonl(INADDR_ANY);
+    bind(listen_sock, (struct sockaddr *)&server_addr, sizeof(server_addr));
+    listen(listen_sock, 1);
+
+    ESP_LOGI(TAG, "TCP server listening on port %d", PORT);
+
+    while (1) {
+        sock = accept(listen_sock, (struct sockaddr *)&client_addr, &client_addr_len);
+        int len = recv(sock, rx_buffer, sizeof(rx_buffer) - 1, 0);
+        if (len > 0) {
+            rx_buffer[len] = 0;
+            struct {
+                const char *cmd;
+                void (*action)(void);
+            } commands[] = {
+                { "forward",   set_motor_forward },
+                { "reverse",   set_motor_reverse },
+                { "stop",      set_motor_stop },
+                { "leds_on",   set_leds_on },
+                { "leds_off",  set_leds_off },
+                { "power_on",  set_power_on },
+                { "power_off", set_power_off }
+            };
+
+            bool handled = false;
+            for (size_t i = 0; i < sizeof(commands)/sizeof(commands[0]); ++i) {
+                if (strstr(rx_buffer, commands[i].cmd)) {
+                    commands[i].action();
+                    handled = true;
+                    break;
+                }
+            }
+            if (!handled) {
+                ESP_LOGW(TAG, "Unknown command: %s", rx_buffer);
+            }
+        }
+        close(sock);
+    }
 }
 
 void circuitcruiser_init(void)
@@ -192,6 +246,8 @@ void circuitcruiser_init(void)
 
     set_motor_stop();
 
+    // Start TCP server task
+    xTaskCreate(tcp_server_task, "tcp_server", 4096, NULL, 5, NULL);
 }
 
 void app_main(void)
