@@ -18,6 +18,8 @@
 #include "lwip/err.h"
 #include "lwip/sys.h"
 
+#include "driver/gpio.h"
+
 /* The examples use WiFi configuration that you can set via project configuration menu.
 
    If you'd rather not, just change the below entries to strings with
@@ -102,6 +104,19 @@ void wifi_init_softap(void)
              EXAMPLE_ESP_WIFI_SSID, EXAMPLE_ESP_WIFI_PASS, EXAMPLE_ESP_WIFI_CHANNEL);
 }
 
+#define GPIO_COLOUR_SENSOR_LEDS_ON GPIO_NUM_47
+
+void circuitcruiser(void)
+{
+    // Configure outputs
+    gpio_set_level(GPIO_COLOUR_SENSOR_LEDS_ON, 0);
+    gpio_set_direction(GPIO_COLOUR_SENSOR_LEDS_ON, GPIO_MODE_OUTPUT);
+    gpio_dump_io_configuration(stdout, (1ULL << GPIO_COLOUR_SENSOR_LEDS_ON));
+
+    // Enable colour sensor LEDs
+    gpio_set_level(GPIO_COLOUR_SENSOR_LEDS_ON, 1);
+}
+
 void app_main(void)
 {
     //Initialize NVS
@@ -114,4 +129,5 @@ void app_main(void)
 
     ESP_LOGI(TAG, "ESP_WIFI_MODE_AP");
     wifi_init_softap();
+    circuitcruiser();
 }
