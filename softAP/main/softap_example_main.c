@@ -109,6 +109,17 @@ void wifi_init_softap(void)
 
 void circuitcruiser(void)
 {
+    // Initialize GPIOs
+    const gpio_config_t io_conf = {
+        .pin_bit_mask = (1ULL << GPIO_ENABLE_5V) | (1ULL << GPIO_COLOUR_SENSOR_LEDS_ON),
+        .mode = GPIO_MODE_OUTPUT,
+    };
+    if (gpio_config(&io_conf) == ESP_OK) {
+        ESP_LOGI(TAG, "GPIO outputs initialized");
+    } else {
+        ESP_LOGE(TAG, "Failed to initialize GPIO outputs");
+    }
+
     // Configure outputs
     if (gpio_set_direction(GPIO_ENABLE_5V, GPIO_MODE_OUTPUT) == ESP_OK) {
         ESP_LOGI(TAG, "Configured GPIO %d for 5V enable", GPIO_ENABLE_5V);
