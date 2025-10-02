@@ -105,13 +105,15 @@ void wifi_init_softap(void)
 }
 
 #define GPIO_ENABLE_5V             GPIO_NUM_40
+#define GPIO_MOTOR_CONTROL_1       GPIO_NUM_48
+#define GPIO_MOTOR_CONTROL_2       GPIO_NUM_38
 #define GPIO_COLOUR_SENSOR_LEDS_ON GPIO_NUM_47
 
 void circuitcruiser(void)
 {
     // Initialize GPIOs
     const gpio_config_t io_conf = {
-        .pin_bit_mask = (1ULL << GPIO_ENABLE_5V) | (1ULL << GPIO_COLOUR_SENSOR_LEDS_ON),
+        .pin_bit_mask = (1ULL << GPIO_ENABLE_5V) | (1ULL << GPIO_COLOUR_SENSOR_LEDS_ON) | (1ULL << GPIO_MOTOR_CONTROL_1) | (1ULL << GPIO_MOTOR_CONTROL_2),
         .mode = GPIO_MODE_OUTPUT,
     };
     if (gpio_config(&io_conf) == ESP_OK) {
@@ -131,6 +133,16 @@ void circuitcruiser(void)
     } else {
         ESP_LOGE(TAG, "Failed to configure GPIO %d for colour sensor LEDs", GPIO_COLOUR_SENSOR_LEDS_ON);
     }
+    if (gpio_set_direction(GPIO_MOTOR_CONTROL_1, GPIO_MODE_OUTPUT) == ESP_OK) {
+        ESP_LOGI(TAG, "Configured GPIO %d for motor control 1", GPIO_MOTOR_CONTROL_1);
+    } else {
+        ESP_LOGE(TAG, "Failed to configure GPIO %d for motor control 1", GPIO_MOTOR_CONTROL_1);
+    }
+    if (gpio_set_direction(GPIO_MOTOR_CONTROL_2, GPIO_MODE_OUTPUT) == ESP_OK) {
+        ESP_LOGI(TAG, "Configured GPIO %d for motor control 2", GPIO_MOTOR_CONTROL_2);
+    } else {
+        ESP_LOGE(TAG, "Failed to configure GPIO %d for motor control 2", GPIO_MOTOR_CONTROL_2);
+    }
 
     // Enable 5V
     if (gpio_set_level(GPIO_ENABLE_5V, 1) == ESP_OK) {
@@ -144,6 +156,18 @@ void circuitcruiser(void)
         ESP_LOGI(TAG, "Enabled colour sensor LEDs");
     } else {
         ESP_LOGE(TAG, "Failed to enable colour sensor LEDs");
+    }
+
+    // Set motor controls to drive forward
+    if (gpio_set_level(GPIO_MOTOR_CONTROL_1, 1) == ESP_OK) {
+        ESP_LOGI(TAG, "Set motor control 1 high");
+    } else {
+        ESP_LOGE(TAG, "Failed to set motor control 1 high");
+    }
+    if (gpio_set_level(GPIO_MOTOR_CONTROL_2, 0) == ESP_OK) {
+        ESP_LOGI(TAG, "Set motor control 2 low");
+    } else {
+        ESP_LOGE(TAG, "Failed to set motor control 2 low");
     }
 
     //Debug
