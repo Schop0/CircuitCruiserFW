@@ -104,17 +104,39 @@ void wifi_init_softap(void)
              EXAMPLE_ESP_WIFI_SSID, EXAMPLE_ESP_WIFI_PASS, EXAMPLE_ESP_WIFI_CHANNEL);
 }
 
+#define GPIO_ENABLE_5V             GPIO_NUM_40
 #define GPIO_COLOUR_SENSOR_LEDS_ON GPIO_NUM_47
 
 void circuitcruiser(void)
 {
     // Configure outputs
-    gpio_set_level(GPIO_COLOUR_SENSOR_LEDS_ON, 0);
-    gpio_set_direction(GPIO_COLOUR_SENSOR_LEDS_ON, GPIO_MODE_OUTPUT);
-    gpio_dump_io_configuration(stdout, (1ULL << GPIO_COLOUR_SENSOR_LEDS_ON));
+    if (gpio_set_direction(GPIO_ENABLE_5V, GPIO_MODE_OUTPUT) == ESP_OK) {
+        ESP_LOGI(TAG, "Configured GPIO %d for 5V enable", GPIO_ENABLE_5V);
+    } else {
+        ESP_LOGE(TAG, "Failed to configure GPIO %d for 5V enable", GPIO_ENABLE_5V);
+    }
+    if (gpio_set_direction(GPIO_COLOUR_SENSOR_LEDS_ON, GPIO_MODE_OUTPUT) == ESP_OK) {
+        ESP_LOGI(TAG, "Configured GPIO %d for colour sensor LEDs", GPIO_COLOUR_SENSOR_LEDS_ON);
+    } else {
+        ESP_LOGE(TAG, "Failed to configure GPIO %d for colour sensor LEDs", GPIO_COLOUR_SENSOR_LEDS_ON);
+    }
+
+    // Enable 5V
+    if (gpio_set_level(GPIO_ENABLE_5V, 1) == ESP_OK) {
+        ESP_LOGI(TAG, "Enabled 5V");
+    } else {
+        ESP_LOGE(TAG, "Failed to enable 5V");
+    }
 
     // Enable colour sensor LEDs
-    gpio_set_level(GPIO_COLOUR_SENSOR_LEDS_ON, 1);
+    if (gpio_set_level(GPIO_COLOUR_SENSOR_LEDS_ON, 1) == ESP_OK) {
+        ESP_LOGI(TAG, "Enabled colour sensor LEDs");
+    } else {
+        ESP_LOGE(TAG, "Failed to enable colour sensor LEDs");
+    }
+
+    //Debug
+    gpio_dump_io_configuration(stdout, (1ULL << GPIO_ENABLE_5V) | (1ULL << GPIO_COLOUR_SENSOR_LEDS_ON));
 }
 
 void app_main(void)
